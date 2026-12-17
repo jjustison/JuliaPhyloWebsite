@@ -1,0 +1,27 @@
+title: "mytesting.jl"
+type: "jll"
+message: "this is a test"
+url: "https://github.com/jjustison/JuliaPhyloWebsite/issues"
+version: "1.0.0"
+date-released: "0000-00-00"
+registered: false
+uuid: "notregistered"
+task:
+  - phylogenies:
+    - read-phylogenies: "it does read newicks"
+    - manipulate-phylogenies: "does NNI"
+    - summarize-phylogenies: "we compute the height"
+  - data-for-phylogenetics:
+    - summary-statistics: "we compute the balance"
+  - phylogeny-building:
+    - phylogenies-with-time: "time calibrated"
+date-curated: "0000-00-00"
+date-updated: "0000-00-00"
+source-url: "https://github.com/jjustison/JuliaPhyloWebsite/issues"
+abstract: "this is what it do"
+graphtype:
+  - "cophylogenies"
+  - "tables"
+authors:
+  - name: "Josh Justison"
+  - name: "John Smith"
