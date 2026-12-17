@@ -1,0 +1,33 @@
+title: "mytesting.jl"
+type: "package"
+message: "this is a test"
+url: "https://github.com/jjustison/JuliaPhyloWebsite/issues"
+version: "1.0"
+date-released: "0000-00-00"
+registered: true
+uuid: ""
+task:
+  - phylogenetics-in-specific-fields:
+    - gene-duplications: "we do this"
+    - community-and-microbial-ecology: "it does not do this"
+    - epidemiology: "it does this"
+date-curated: "0000-00-00"
+date-updated: "2026-12-16"
+source-url: "https://github.com/jjustison/JuliaPhyloWebsite/issues"
+abstract: "blah blah"
+graphtype:
+  - "tree"
+  - "network"
+  - "split-network"
+  - "admixture-graph"
+  - "arg"
+  - "ancestral-recombination-graph"
+  - "mutation-tree"
+  - "transmission-tree"
+  - "unrooted"
+  - "semidirected"
+  - "rooted"
+  - "multirooted"
+  - "cophylogeny"
+authors:
+  - name: "Josh"
