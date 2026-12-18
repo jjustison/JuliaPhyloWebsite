@@ -1,0 +1,29 @@
+title: "mytesting.jl"
+type: "package"
+message: "we are testing the issue template and processing action"
+url: "https://github.com/jjustison/JuliaPhyloWebsite/issues"
+version: "1.0.0"
+date-released: "0000-00-00"
+registered: false
+uuid: "notregistered"
+task:
+  - phylogenies:
+    - read-phylogenies: "we read newicks"
+    - visualize-phylogenies: "we plot them"
+  - data-for-phylogenetics:
+    - read-alignments: "we can read protein alignments"
+  - phylogeny-building:
+    - simulate-phylogenies: "we estimate under a coalescent process"
+date-curated: "0000-00-00"
+date-updated: "0000-00-00"
+source-url: "https://github.com/jjustison/JuliaPhyloWebsite/issues"
+abstract: "Here is an abstract.  Multiline"
+graphtype:
+  - "split-network"
+  - "mutation-tree"
+  - "rooted"
+  - "cophylogeny"
+  - "tables"
+authors:
+  - name: "Josh"
+  - name: "John"
