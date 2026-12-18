@@ -1,0 +1,33 @@
+title: "MyTest.jl"
+type: "package"
+message: "This is a test of the GH issue template and action"
+url: "https://github.com/jjustison/JuliaPhyloWebsite/issues"
+version: "1.0.0"
+date-released: "0000-00-00"
+registered: false
+uuid: "notregistered"
+task:
+  - phylogenies:
+    - read-phylogenies: "we read newicks"
+    - visualize-phylogenies: "we plot trees only"
+  - data-for-phylogenetics:
+    - read-alignments: "we can read protein alignments"
+  - phylogeny-building:
+    - simulate-phylogenies: "we simulate under the coalescent"
+  - phylogenetic-comparative-methods:
+    - diversification: "we can estimate under a BD process"
+  - interact-with-external-resources: "We have a bridge to MrBayes"
+date-curated: "0000-00-00"
+date-updated: "2026-12-18"
+source-url: "https://github.com/jjustison/JuliaPhyloWebsite/issues"
+abstract: "We are testing to make sure the GH action correctly makes the filled out form into the CFF file"
+graphtype:
+  - "ARG"
+  - "transmission-tree"
+  - "semidirected"
+  - "multirooted"
+  - "Cophyleny"
+  - "tables"
+authors:
+  - name: "Josh"
+  - name: "Jerry"
