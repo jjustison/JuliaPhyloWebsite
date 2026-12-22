@@ -87,11 +87,16 @@ end
 const CFF_FIELD_MAP = Dict{String, String}(
     "software-title" => "title",
     "abstract"       => "message",
+    "one-line-message" => "message",
     "authors"        => "authors",
     "url"            => "url",
     "version"        => "version",
     "release-date"   => "date-released",
     "uuid"           => "uuid",
+    "software-type"  => "type",
+    "registered"     => "registered",
+    "date-updated"   => "date-updated",
+    "source-url"     => "source-url",
 )
 
 function load_cff(path::String)
@@ -403,8 +408,8 @@ for (fid, label, val) in required_fields
 end
 
 abstract_text = effective("abstract")
-source_url = get_field("source-url")
-date_updated = get_field("date-updated")
+source_url = effective("source-url")
+date_updated = effective("date-updated")
 authors = parse_authors(effective("authors"))
 additional_tasks = get_field("additional-tasks")
 
@@ -424,6 +429,16 @@ end
 all_graph_types = unique(vcat(checkbox_graph_types, open_graph_types))
 
 task_blocks = build_task_blocks(fields, get_task_field)
+
+header_lines = String[]
+push!(header_lines, "# --- Required fields ---")
+if !isempty(present_labels)
+    push!(header_lines, "# present: $(join(present_labels, ", "))")
+end
+if !isempty(missing_labels)
+    push!(header_lines, "# missing: $(join(missing_labels, ", "))")
+end
+push!(header_lines, "# -----------------------")
 
 out_lines = vcat(header_lines, String[
     "title: $(escape_yaml_str(title))",
