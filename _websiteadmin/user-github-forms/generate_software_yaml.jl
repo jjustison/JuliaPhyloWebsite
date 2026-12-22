@@ -422,7 +422,7 @@ if !isempty(cff) && haskey(cff, "graphtype")
     if isa(cff_gts, AbstractVector)
         for gt in cff_gts
             gt_str = strip(string(gt))
-            if !isempty(gt_str) && gt_str in known_graph_types
+            if !isempty(gt_str)
                 push!(cff_graph_types, gt_str)
             end
         end
