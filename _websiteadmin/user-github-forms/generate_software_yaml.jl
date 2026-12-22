@@ -430,17 +430,7 @@ all_graph_types = unique(vcat(checkbox_graph_types, open_graph_types))
 
 task_blocks = build_task_blocks(fields, get_task_field)
 
-header_lines = String[]
-push!(header_lines, "# --- Required fields ---")
-if !isempty(present_labels)
-    push!(header_lines, "# present: $(join(present_labels, ", "))")
-end
-if !isempty(missing_labels)
-    push!(header_lines, "# missing: $(join(missing_labels, ", "))")
-end
-push!(header_lines, "# -----------------------")
-
-out_lines = vcat(header_lines, String[
+out_lines = String[
     "title: $(escape_yaml_str(title))",
     "type: $(escape_yaml_str(sw_type))",
     "message: $(escape_yaml_str(message))",
@@ -449,7 +439,7 @@ out_lines = vcat(header_lines, String[
     "date-released: $(escape_yaml_str(date_released))",
     "registered: $(is_registered ? "true" : "false")",
     "uuid: $(escape_yaml_str(uuid_val))",
-])
+]
 if isempty(task_blocks)
     push!(out_lines, "task: []")
 else

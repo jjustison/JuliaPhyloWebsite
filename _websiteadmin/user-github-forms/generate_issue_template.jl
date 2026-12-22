@@ -77,7 +77,7 @@ end
 
 # CFF-backed form fields whose client-side `required` is relaxed so a partial
 # edit can submit blank values (the script fills them from the CFF).
-const CFF_RELAX_IDS = ["software-title", "url", "version", "release-date"]
+const CFF_RELAX_IDS = ["software-title", "one-line-message", "url", "version", "release-date"]
 
 function relax_required!(elems::Vector{String})
     for i in eachindex(elems)
