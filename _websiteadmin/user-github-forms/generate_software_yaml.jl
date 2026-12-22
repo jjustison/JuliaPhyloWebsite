@@ -19,14 +19,7 @@ function clean_field(val::AbstractString)
 end
 
 function parse_authors(raw::AbstractString)
-    parts = String[]
-    for line in split(raw, r"\r?\n")
-        for piece in split(line, ",")
-            p = strip(piece)
-            !isempty(p) && push!(parts, p)
-        end
-    end
-    return parts
+    return [strip(p) for p in split(raw, r"[\n,]+") if !isempty(strip(p))]
 end
 
 function sanitize_slug(title::AbstractString)
@@ -66,12 +59,6 @@ struct VocabField
     aliases::Vector{String}
 end
 
-function load_vocabulary(path::String)
-    data = YAML.load_file(path)
-    fields = [parse_vocab_field(f) for f in data["fields"]]
-    return fields
-end
-
 function parse_vocab_field(d::Dict)
     return VocabField(
         get(d, "field", ""),
@@ -82,160 +69,255 @@ function parse_vocab_field(d::Dict)
     )
 end
 
+function load_vocabulary(path::String)
+    data = YAML.load_file(path)
+    return [parse_vocab_field(f) for f in data["fields"]]
+end
+
 function load_graphtype_keywords(path::String)
     df = CSV.read(path, DataFrame)
-    keywords = df.keyword |> collect
-    return keywords
+    return collect(df.keyword)
 end
 
-function collect_leaf_tasks(fields::Vector{VocabField})
-    leaves = Dict{String, VocabField}()
-    for f in fields
-        if f.task_view_heading !== nothing && isempty(f.children)
-            leaves[f.field] = f
-        end
-        merge!(leaves, collect_leaf_tasks(f.children))
+# ---------------------------------------------------------------------------
+# CFF fallback
+# ---------------------------------------------------------------------------
+
+# Form field id -> CFF top-level key used to fill blank form fields.
+const CFF_FIELD_MAP = Dict{String, String}(
+    "software-title" => "title",
+    "one-line-message" => "message",
+    "authors"        => "authors",
+    "url"            => "url",
+    "version"        => "version",
+    "release-date"   => "date-released",
+    "uuid"           => "uuid",
+    "software-type"  => "type",
+    "registered"     => "registered",
+    "date-updated"   => "date-updated",
+    "source-url"     => "source-url",
+)
+
+function load_cff(path::String)
+    cff = Dict{String, Any}()
+    if isempty(path) || !isfile(path)
+        return cff
     end
-    return leaves
+    try
+        data = YAML.load_file(path)
+        data === nothing && return cff
+        for (k, v) in data
+            cff[String(k)] = v
+        end
+    catch e
+        @warn "Could not load CFF file $path: $e"
+    end
+    return cff
 end
 
-function collect_parent_tasks(fields::Vector{VocabField})
-    parents = Dict{String, Tuple{String, Vector{VocabField}}}()  # parent_field -> (heading, children)
-    for f in fields
-        if f.task_view_heading !== nothing && !isempty(f.children)
-            parents[f.field] = (f.task_view_heading, f.children)
-        end
-        merge!(parents, collect_parent_tasks(f.children))
+# Search the CFF's nested `task:` block for a leaf task field id and return its
+# description string. CFF task structure:
+#   task:
+#     - parent_category:
+#         - child_field_id: "description"
+function cff_task_value(cff::Dict{String, Any}, field_id::String)
+    v = get(cff, "task", nothing)
+    v === nothing && return ""
+    if !isa(v, AbstractVector)
+        return ""
     end
-    return parents
+    for parent_entry in v
+        isa(parent_entry, AbstractDict) || continue
+        for (parent_key, children) in parent_entry
+            isa(children, AbstractVector) || continue
+            for child_entry in children
+                isa(child_entry, AbstractDict) || continue
+                for (child_id, desc) in child_entry
+                    if String(child_id) == field_id
+                        d = desc === nothing ? "" : String(desc)
+                        return strip(d)
+                    end
+                end
+            end
+        end
+    end
+    return ""
 end
 
-function build_task_hierarchy(fields::Vector{VocabField})
-    """Returns (leaf_tasks, parent_to_children, field_to_heading)"""
-    leaf_tasks = collect_leaf_tasks(fields)
-    parent_to_children = Dict{String, Vector{String}}()
-    field_to_heading = Dict{String, String}()
-
-    for f in fields
-        if f.task_view_heading !== nothing
-            field_to_heading[f.field] = f.task_view_heading
+function cff_value(cff::Dict{String, Any}, key::String)
+    v = get(cff, key, nothing)
+    v === nothing && return ""
+    if key == "authors"
+        names = String[]
+        for a in v
+            if isa(a, AbstractDict)
+                nm = get(a, "name", nothing)
+                if nm === nothing
+                    nm = strip(string(get(a, "given-names", "")) * " " * string(get(a, "family-names", "")))
+                end
+                push!(names, strip(String(nm)))
+            else
+                push!(names, strip(string(a)))
+            end
         end
-        if f.task_view_heading !== nothing && !isempty(f.children)
-            parent_to_children[f.field] = [c.field for c in f.children]
-        end
-        # Recurse
-        child_leaves, child_parents, child_headings = build_task_hierarchy(f.children)
-        merge!(leaf_tasks, child_leaves)
-        merge!(parent_to_children, child_parents)
-        merge!(field_to_heading, child_headings)
+        return join(names, ", ")
     end
-    return leaf_tasks, parent_to_children, field_to_heading
+    return strip(string(v))
 end
 
 # ---------------------------------------------------------------------------
 # Issue body parsing
 # ---------------------------------------------------------------------------
 
-function load_label_to_fieldid(template_path::String)
-    """Load label -> field_id mapping from issue template YAML."""
-    label_to_fieldid = Dict{String, String}()
+# Map each rendered field label -> (field id, kind). Markdown elements have no id
+# and are skipped; checkboxes are identified by their element type.
+function build_label_map(template_path::String)
+    label_map = Dict{String, Tuple{String, String}}()
     if !isfile(template_path)
         @warn "Issue template not found at $template_path"
-        return label_to_fieldid
+        return label_map
     end
     template = YAML.load_file(template_path)
-    body = get(template, "body", [])
-    for elem in body
-        if !haskey(elem, "type")
-            continue
-        end
-        # Get id and label from attributes
-        field_id = get(elem, "id", nothing)
-        attrs = get(elem, "attributes", Dict())
-        label = get(attrs, "label", nothing)
-        if field_id !== nothing && label !== nothing
-            label_to_fieldid[label] = field_id
-        end
+    for elem in get(template, "body", [])
+        haskey(elem, "id") || continue
+        label = get(get(elem, "attributes", Dict()), "label", nothing)
+        label === nothing && continue
+        kind = elem["type"] == "checkboxes" ? "checkboxes" : "text"
+        label_map[label] = (elem["id"], kind)
     end
-    return label_to_fieldid
+    return label_map
 end
 
-function parse_issue_body(body::String, label_to_fieldid::Dict{String, String})
-    """Parse GitHub issue form body into field_id -> value dict."""
-    lines = split(body, "\n")
-    responses = Dict{String, String}()
-    graph_types_checked = String[]
-    in_graph_types_section = false
-
-    current_label = nothing
-    current_value = String[]
-
-    function flush()
-        if current_label !== nothing
-            field_id = get(label_to_fieldid, strip(current_label), nothing)
-            if field_id !== nothing
-                value = join(current_value, "\n")
-                responses[field_id] = clean_field(value)
-            end
-        end
-    end
-
+# Extract checked checkbox keywords from the lines of one checkbox section.
+function checked_keywords(lines)
+    keywords = String[]
     for line in lines
-        # Match ### headings - check for known section dividers first
-        m3 = match(r"^###\s+(.+)", line)
-        if m3 !== nothing
-            heading = strip(m3.captures[1])
-            # Known section dividers (GitHub renders ## as ### in issue body)
-            if startswith(heading, "Graph Types Handled")
-                flush()
-                in_graph_types_section = true
-                current_label = nothing
-                current_value = String[]
-                continue
-            elseif startswith(heading, "Additional Graph Types")
-                flush()
-                in_graph_types_section = false
-                current_label = "Additional Graph Types"
-                current_value = String[]
-                continue
-            elseif startswith(heading, "Additional Tasks")
-                flush()
-                in_graph_types_section = false
-                current_label = "Additional Tasks / Subtasks"
-                current_value = String[]
-                continue
-            end
-            # Otherwise it's a field label
-            flush()
-            in_graph_types_section = false
-            current_label = heading
-            current_value = String[]
-            continue
-        end
-
-        if in_graph_types_section
-            # Parse checked checkboxes: "- [x] keyword — description"
-            m_cb = match(r"^\s*-\s*\[x\]\s*(.+)", line)
-            if m_cb !== nothing
-                full_label = strip(m_cb.captures[1])
-                keyword = split(full_label, " — ")[1]
-                push!(graph_types_checked, strip(keyword))
-            end
-        elseif current_label !== nothing
-            push!(current_value, line)
-        end
+        m = match(r"^\s*-\s*\[[xX]\]\s*(.+)", line)
+        m === nothing && continue
+        push!(keywords, strip(split(strip(m.captures[1]), "—"; limit=2)[1]))
     end
-    flush()
+    return join(keywords, "\n")
+end
 
-    # Add collected graph types
-    if !isempty(graph_types_checked)
-        responses["graph-types"] = join(graph_types_checked, "\n")
+# Parse the rendered issue body into field id -> cleaned value.
+#
+# Headings delimit sections. Only level-3 (`###`) headings that match a known
+# field label start a field section; level-2 (`##`) intros and level-3 group
+# headers that are not field labels are ignored boundaries. When a label appears
+# more than once (a standalone task's group header shares its label with the
+# input that follows), the last non-empty section wins.
+function parse_issue_body(body::String, label_map)
+    # Strip a leading UTF-8 BOM if present (some editors/tools add one).
+    startswith(body, "\ufeff") && (body = body[nextind(body, firstindex(body)):end])
+
+    sections = Dict{String, Vector{Vector{String}}}()
+    current_label = nothing
+    current_lines = String[]
+
+    flush_section! = function ()
+        current_label === nothing || push!(get!(sections, current_label, Vector{Vector{String}}()), current_lines)
     end
 
+    for line in split(body, "\n")
+        m = match(r"^(#{2,4})\s+(.*)$", line)
+        if m !== nothing
+            flush_section!()
+            level = length(m.captures[1])
+            heading = strip(m.captures[2])
+            current_label = (level == 3 && haskey(label_map, heading)) ? heading : nothing
+            current_lines = String[]
+        else
+            current_label === nothing || push!(current_lines, line)
+        end
+    end
+    flush_section!()
+
+    responses = Dict{String, String}()
+    for (label, blocks) in sections
+        id, kind = label_map[label]
+        value = ""
+        for block in reverse(blocks)
+            v = kind == "checkboxes" ? checked_keywords(block) : clean_field(join(block, "\n"))
+            if !isempty(v)
+                value = v
+                break
+            end
+        end
+        responses[id] = value
+    end
     return responses
 end
 
+# ---------------------------------------------------------------------------
+# Task generation (walks the vocabulary in order for deterministic output)
+# ---------------------------------------------------------------------------
+
+function is_task_field(f::VocabField)
+    return f.task_view_heading !== nothing && f.field != "graphtype"
+end
+
+function build_task_blocks(fields::Vector{VocabField}, get_field)
+    lines = String[]
+    function emit_level(nodes, depth)
+        for f in nodes
+            is_task_field(f) || continue
+            if isempty(f.children)
+                v = get_field(f.field)
+                if !isempty(v)
+                    push!(lines, "  "^depth * "- $(f.field): $(escape_yaml_str(v))")
+                end
+            else
+                child_lines = String[]
+                for c in f.children
+                    v = get_field(c.field)
+                    if !isempty(v)
+                        push!(child_lines, "  "^(depth + 1) * "- $(c.field): $(escape_yaml_str(v))")
+                    end
+                end
+                if !isempty(child_lines)
+                    push!(lines, "  "^depth * "- $(f.field):")
+                    append!(lines, child_lines)
+                end
+            end
+        end
+    end
+    emit_level(fields, 1)
+    return lines
+end
+
+# ---------------------------------------------------------------------------
+# YAML assembly helpers
+# ---------------------------------------------------------------------------
+
+function add_optional!(lines, key, value)
+    isempty(value) || push!(lines, "$(key): $(escape_yaml_str(value))")
+    return lines
+end
+
+function add_str_list!(lines, key, items)
+    isempty(items) || begin
+        push!(lines, "$(key):")
+        for item in items
+            push!(lines, "  - $(escape_yaml_str(item))")
+        end
+    end
+    return lines
+end
+
+function add_name_list!(lines, key, names)
+    isempty(names) || begin
+        push!(lines, "$(key):")
+        for name in names
+            push!(lines, "  - name: $(escape_yaml_str(name))")
+        end
+    end
+    return lines
+end
+
+# ---------------------------------------------------------------------------
 # Main flow
+# ---------------------------------------------------------------------------
+
 vocab_path = get(ENV, "VOCAB_PATH", "_websiteadmin/config/taskview.fields.yaml")
 graphtype_csv_path = get(ENV, "GRAPHTYPE_CSV_PATH", "_websiteadmin/config/graphtype_keywords.csv")
 issue_body_file = get(ENV, "ISSUE_BODY_FILE", "")
@@ -243,111 +325,123 @@ template_path = ".github/ISSUE_TEMPLATE/new-software.yml"
 
 fields = load_vocabulary(vocab_path)
 graphtype_keywords = load_graphtype_keywords(graphtype_csv_path)
-leaf_tasks, parent_to_children, field_to_heading = build_task_hierarchy(fields)
 
-# Parse issue body
 if isempty(issue_body_file) || !isfile(issue_body_file)
     @error "ISSUE_BODY_FILE not set or file not found"
     exit(1)
 end
-body = read(issue_body_file, String)
-label_to_fieldid = load_label_to_fieldid(template_path)
-responses = parse_issue_body(body, label_to_fieldid)
 
-# Helper to get field value
-get_field(field_id::String) = clean_field(get(responses, field_id, ""))
+responses = parse_issue_body(read(issue_body_file, String), build_label_map(template_path))
+get_field(id::String) = clean_field(get(responses, id, ""))
 
-# Read required fields
-title = get_field("software-title")
-message = get_field("one-line-message")
-sw_type = get_field("software-type")
-url = get_field("url")
-version = get_field("version")
-date_released = get_field("release-date")
-registered_str = lowercase(get_field("registered"))
-uuid_raw = get_field("uuid")
+# CFF fallback: load selected CFF (if any) and compute effective values.
+cff_dir = get(ENV, "CFF_DIR", "packagedata")
+cff_source = clean_field(get(responses, "cff-source", ""))
+cff = Dict{String, Any}()
+if !isempty(cff_source) && cff_source != "Supplying a new CFF (new software)"
+    stem = cff_source
+    if endswith(lowercase(stem), ".jl")
+        stem = stem[1:end-3]
+    end
+    cff_path = joinpath(cff_dir, stem * ".yaml")
+    if isfile(cff_path)
+        cff = load_cff(cff_path)
+    else
+        @warn "Selected software record not found: $cff_source"
+    end
+end
 
-for (req_label, req_val) in [
-    ("Software Title", title),
-    ("One-line Message", message),
-    ("Software Type", sw_type),
-    ("URL where the software is located", url),
-    ("Version", version),
-    ("Release Date", date_released),
+function effective(id::String)
+    v = get_field(id)
+    if !isempty(v)
+        return v
+    end
+    cff_key = get(CFF_FIELD_MAP, id, nothing)
+    if cff_key !== nothing
+        return cff_value(cff, cff_key)
+    end
+    return ""
+end
+
+# Task field getter: form value wins; otherwise fall back to the selected
+# record's nested `task:` block description.
+get_task_field(id::String) = begin
+    v = get_field(id)
+    if !isempty(v)
+        return v
+    end
+    return cff_task_value(cff, id)
+end
+
+# Required fields (effective values; form may be blank when CFF supplies them).
+title = effective("software-title")
+message = effective("one-line-message")
+sw_type = effective("software-type")
+url = effective("url")
+version = effective("version")
+date_released = effective("release-date")
+is_registered = lowercase(effective("registered")) == "true"
+uuid_val = is_registered ? effective("uuid") : "notregistered"
+
+# Collect missing required fields instead of hard-failing so the YAML is still
+# generated and the gap can be reported in the PR.
+required_fields = [
+    ("software-title", "Software Title", title),
+    ("one-line-message", "One-line Message", message),
+    ("software-type", "Software Type", sw_type),
+    ("url", "URL where the software is located", url),
+    ("version", "Version", version),
+    ("release-date", "Release Date", date_released),
 ]
-    if isempty(req_val)
-        @error "Missing required field: $(req_label)"
-        exit(1)
+missing_required = String[]
+present_labels = String[]
+missing_labels = String[]
+for (fid, label, val) in required_fields
+    if isempty(val)
+        push!(missing_required, fid)
+        push!(missing_labels, label)
+        @warn "Missing required field: $label"
+    else
+        push!(present_labels, label)
     end
 end
 
-is_registered = registered_str == "true"
-uuid_val = is_registered ? uuid_raw : "notregistered"
-
-# Read optional metadata fields
-abstract_text = get_field("abstract")
-source_url = get_field("source-url")
-date_updated = get_field("date-updated")
-authors = parse_authors(get_field("authors"))
-
-# Read graph types from checkboxes
-graph_types_raw = get_field("graph-types")
-graph_types = String[]
-if !isempty(graph_types_raw)
-    for gt in split(graph_types_raw, r"[\n,]+")
-        gt = strip(gt)
-        !isempty(gt) && push!(graph_types, gt)
-    end
-end
-
-# Read additional graph types from open-ended field
-graph_types_open_raw = get_field("graph-types-open")
-graph_types_open = String[]
-if !isempty(graph_types_open_raw)
-    for gt in split(graph_types_open_raw, ",")
-        gt = strip(gt)
-        !isempty(gt) && push!(graph_types_open, gt)
-    end
-end
-
-# Validate checkbox graph types against known keywords
-valid_graph_types = Set(graphtype_keywords)
-graph_types = filter(gt -> gt in valid_graph_types, graph_types)
-
-# Combine checkbox and open-ended graph types (deduplicate)
-all_graph_types = unique(vcat(graph_types, graph_types_open))
-
-# Read additional tasks (open-ended field)
+abstract_text = effective("abstract")
+source_url = effective("source-url")
+date_updated = effective("date-updated")
+authors = parse_authors(effective("authors"))
 additional_tasks = get_field("additional-tasks")
 
-# Build task block dynamically from vocabulary
-task_blocks = String[]
-for (parent_field, children) in parent_to_children
-    child_lines = String[]
-    for child_field in children
-        sub_desc = get_field(child_field)
-        if !isempty(sub_desc)
-            push!(child_lines, "    - $(child_field): $(escape_yaml_str(sub_desc))")
+# Graph types: validated checkbox keywords plus open-ended entries, deduplicated.
+# CFF graphtype values form the baseline so unchecked boxes on an edit don't
+# wipe out graphtypes inherited from the existing record.
+known_graph_types = Set(graphtype_keywords)
+cff_graph_types = String[]
+if !isempty(cff) && haskey(cff, "graphtype")
+    cff_gts = cff["graphtype"]
+    if isa(cff_gts, AbstractVector)
+        for gt in cff_gts
+            gt_str = strip(string(gt))
+            if !isempty(gt_str) && gt_str in known_graph_types
+                push!(cff_graph_types, gt_str)
+            end
         end
     end
-    if !isempty(child_lines)
-        push!(task_blocks, "  - $(parent_field):\n" * join(child_lines, "\n"))
-    end
 end
+checkbox_graph_types = String[]
+for gt in split(get_field("graph-types"), r"[\n,]+")
+    gt = strip(gt)
+    isempty(gt) && continue
+    gt in known_graph_types && push!(checkbox_graph_types, gt)
+end
+open_graph_types = String[]
+for gt in split(get_field("graph-types-open"), ",")
+    gt = strip(gt)
+    !isempty(gt) && push!(open_graph_types, gt)
+end
+all_graph_types = unique(vcat(cff_graph_types, checkbox_graph_types, open_graph_types))
 
-# Also handle standalone leaf tasks (those with heading but no parent)
-all_child_fields = Set{String}()
-for children in values(parent_to_children)
-    union!(all_child_fields, children)
-end
-for (leaf_field, leaf_info) in leaf_tasks
-    if leaf_field ∉ all_child_fields
-        sub_desc = get_field(leaf_field)
-        if !isempty(sub_desc)
-            push!(task_blocks, "  - $(leaf_field): $(escape_yaml_str(sub_desc))")
-        end
-    end
-end
+task_blocks = build_task_blocks(fields, get_task_field)
 
 out_lines = String[
     "title: $(escape_yaml_str(title))",
@@ -359,51 +453,35 @@ out_lines = String[
     "registered: $(is_registered ? "true" : "false")",
     "uuid: $(escape_yaml_str(uuid_val))",
 ]
-
-if !isempty(task_blocks)
+if isempty(task_blocks)
+    push!(out_lines, "task: []")
+else
     push!(out_lines, "task:")
     append!(out_lines, task_blocks)
-else
-    push!(out_lines, "task: []")
 end
-
 push!(out_lines, "date-curated: \"0000-00-00\"")
-
-if !isempty(date_updated)
-    push!(out_lines, "date-updated: $(escape_yaml_str(date_updated))")
-end
-if !isempty(source_url)
-    push!(out_lines, "source-url: $(escape_yaml_str(source_url))")
-end
-if !isempty(abstract_text)
-    push!(out_lines, "abstract: $(escape_yaml_str(abstract_text))")
-end
-if !isempty(all_graph_types)
-    push!(out_lines, "graphtype:")
-    for gt in all_graph_types
-        push!(out_lines, "  - $(escape_yaml_str(gt))")
-    end
-end
-if !isempty(authors)
-    push!(out_lines, "authors:")
-    for author in authors
-        push!(out_lines, "  - name: $(escape_yaml_str(author))")
-    end
-end
+add_optional!(out_lines, "date-updated", date_updated)
+add_optional!(out_lines, "source-url", source_url)
+add_optional!(out_lines, "abstract", abstract_text)
+add_str_list!(out_lines, "graphtype", all_graph_types)
+add_name_list!(out_lines, "authors", authors)
 
 out_dir = get(ENV, "OUTPUT_DIR", "packagedata")
 mkpath(out_dir)
-fname = output_filename(title)
-full_path = joinpath(out_dir, fname)
-
+file_title = isempty(title) ? (isempty(cff_source) || cff_source == "Supplying a new CFF (new software)" ? "software-entry" : cff_source) : title
+    # Strip .jl suffix for filename stem
+    if endswith(lowercase(file_title), ".jl")
+        file_title = file_title[1:end-3]
+    end
+    full_path = joinpath(out_dir, output_filename(file_title))
 write(full_path, join(out_lines, "\n") * "\n")
 
-slug = sanitize_slug(title)
 normalized_rel_path = replace(normpath(full_path), "\\" => "/")
 write_github_env("SOFTWARE_TITLE", title)
-write_github_env("SOFTWARE_SLUG", slug)
+write_github_env("SOFTWARE_SLUG", sanitize_slug(title))
 write_github_env("TARGET_FILE", normalized_rel_path)
 write_github_env("ADDITIONAL_TASKS", additional_tasks)
-write_github_env("GRAPH_TYPES_OPEN", join(graph_types_open, ", "))
+write_github_env("GRAPH_TYPES_OPEN", join(open_graph_types, ", "))
+write_github_env("MISSING_REQUIRED", join(missing_required, ", "))
 
 println("Generated $(normalized_rel_path)")

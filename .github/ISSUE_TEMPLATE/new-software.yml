@@ -9,14 +9,150 @@ body:
         ## Software Information
         Please provide details about the software you'd like to add to the Julia Phylogenetics task view.
 
+  - type: dropdown
+    id: cff-source
+    attributes:
+      label: "Citation File (CFF) Source"
+      description: "Select an existing software record to edit its fields, or supply a new one."
+      options:
+        - "Supplying a new CFF (new software)"
+        - "AbstractTrees.jl"
+        - "AncestralSequenceReconstruction.jl"
+        - "ArDCA.jl"
+        - "AsciiTrees.jl"
+        - "AssignTaxonomy.jl"
+        - "BEASTDataPrep.jl"
+        - "BEASTXMLConstructor.jl"
+        - "BasicTreePlots.jl"
+        - "BeastUtils.jl"
+        - "BioAlignments.jl"
+        - "BioSequenceMappings.jl"
+        - "BioSequences.jl"
+        - "BioStockholm.jl"
+        - "BirthDeathPhylo.jl"
+        - "BirthDeathShiftSim.jl"
+        - "BirthDeathSimulation.jl"
+        - "CAOS.jl"
+        - "ClustalO_jll.jl"
+        - "Coalescent.jl"
+        - "CoalescentTrees.jl"
+        - "CodonMolecularEvolution.jl"
+        - "D3Trees.jl"
+        - "DeadBird.jl"
+        - "Dendrogram.jl"
+        - "Diversity.jl"
+        - "EpiPhylo.jl"
+        - "EvoTraits.jl"
+        - "EvolutionModels.jl"
+        - "FAMSA_jll.jl"
+        - "FASTX.jl"
+        - "FastME_jll.jl"
+        - "FastTree_jll.jl"
+        - "FastaIO.jl"
+        - "FourLeafMLE.jl"
+        - "Genie.jl"
+        - "GenomicDiversity.jl"
+        - "Goalign_jll.jl"
+        - "Gotree_jll.jl"
+        - "InPhyNet.jl"
+        - "KmerGMA.jl"
+        - "LineagesIO.jl"
+        - "LineagesMakie.jl"
+        - "LocalAncestry.jl"
+        - "MAFFT_jll.jl"
+        - "MCPhylo.jl"
+        - "MCPhyloTree.jl"
+        - "MIToS.jl"
+        - "MUSCLE_jll.jl"
+        - "MetaPhylo.jl"
+        - "MolecularEvolution.jl"
+        - "MrBayes_jll.jl"
+        - "NCBIDatasets_jll.jl"
+        - "NCBITaxonomy.jl"
+        - "NeighborJoining.jl"
+        - "Newick.jl"
+        - "NewickTree.jl"
+        - "NewickTreeTools.jl"
+        - "Nodiv.jl"
+        - "OpenADMIXTURE.jl"
+        - "Outbreaks.jl"
+        - "PANDA.jl"
+        - "PHYLIP_jll.jl"
+        - "Pagel.jl"
+        - "PaleobiologyDB.jl"
+        - "PalmTree.jl"
+        - "Patchwork.jl"
+        - "Pathogen.jl"
+        - "Pesto.jl"
+        - "PhyBEARS.jl"
+        - "PhyLiNC.jl"
+        - "PhyML_jll.jl"
+        - "PhyNEST.jl"
+        - "Phylo.jl"
+        - "PhyloBits.jl"
+        - "PhyloClustering.jl"
+        - "PhyloCoalSimulations.jl"
+        - "PhyloDiamond.jl"
+        - "PhyloDistances.jl"
+        - "PhyloGaussianBeliefProp.jl"
+        - "PhyloInference.jl"
+        - "PhyloMakie.jl"
+        - "PhyloModels.jl"
+        - "PhyloNetworks.jl"
+        - "PhyloPOMP.jl"
+        - "PhyloPickMe.jl"
+        - "PhyloPlots.jl"
+        - "PhyloSummaries.jl"
+        - "PhyloTools.jl"
+        - "PhyloTraits.jl"
+        - "PhyloTrees.jl"
+        - "PhyloVI.jl"
+        - "PhylogeneticDistance.jl"
+        - "PhylogeneticFactorAnalysis.jl"
+        - "PhylogeneticTrees.jl"
+        - "Phylogenies.jl"
+        - "PopGen.jl"
+        - "PopGenCore.jl"
+        - "PopGenSims.jl"
+        - "PottsEvolver.jl"
+        - "ProgressiveAligner.jl"
+        - "QuartetNetworkGoodnessFit.jl"
+        - "RAxML_jll.jl"
+        - "SNaQ.jl"
+        - "SeqEvol.jl"
+        - "SeqGen_jll.jl"
+        - "SeqSim.jl"
+        - "SequenceMutationDistance.jl"
+        - "SubstitutionModels.jl"
+        - "SymbolicQuartetCF.jl"
+        - "SymbolicQuartetNetworkCoal.jl"
+        - "Tapestree.jl"
+        - "Taxonomies.jl"
+        - "Taxonomy.jl"
+        - "TikzQTrees.jl"
+        - "TimeTrees.jl"
+        - "TractableTimeTreeDistributions.jl"
+        - "TreeKnit.jl"
+        - "TreeOfLife.jl"
+        - "TreeProcesses.jl"
+        - "TreeRecipe.jl"
+        - "TreeSim.jl"
+        - "TreeTools.jl"
+        - "Whale.jl"
+        - "figtree_jll.jl"
+        - "glOpqua.jl"
+        - "kalign_jll.jl"
+        - "norMD_jll.jl"
+    validations:
+      required: false
   - type: input
     id: software-title
     attributes:
-      label: "Software Title"
-      description: "Full software name. Use .jl suffix for packages (e.g., MyPackage.jl) or _jll suffix for JLL wrappers (e.g., MyPackage_jll)."
+      label: "Software Title (if not seen above)"
+      description: "Full software name. Use .jl suffix for packages (e.g., MyPackage.jl) or _jll suffix for JLL wrappers (e.g., MyPackage_jll). Leave blank if you selected software from above"
       placeholder: "MyPackage.jl"
     validations:
-      required: true
+      required: false
 
   - type: input
     id: one-line-message
@@ -25,7 +161,7 @@ body:
       description: "Brief description of what the software does"
       placeholder: "A package for doing phylogenetics..."
     validations:
-      required: true
+      required: false
 
   - type: dropdown
     id: software-type
@@ -45,7 +181,7 @@ body:
       description: "Canonical software URL (GitHub repo, website, etc.)"
       placeholder: "https://github.com/user/MyPackage.jl"
     validations:
-      required: true
+      required: false
 
   - type: input
     id: version
@@ -54,7 +190,7 @@ body:
       description: "Recorded software version"
       placeholder: "1.2.0"
     validations:
-      required: true
+      required: false
 
   - type: input
     id: release-date
@@ -63,7 +199,7 @@ body:
       description: "Date the software was released (yyyy-mm-dd). Use 0000-00-00 if not officially released."
       placeholder: "2024-01-15"
     validations:
-      required: true
+      required: false
 
   - type: dropdown
     id: registered
