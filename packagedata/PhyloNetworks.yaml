@@ -1,35 +1,28 @@
 title: "PhyloNetworks.jl"
 type: "package"
-message: "Utilities for handling and manipulating phylogenetic trees and networks."
-url: "https://github.com/JuliaPhylo/PhyloNetworks.jl"
-version: "1.5.0"
-date-released: "2026-11-14"
+message: "We edit the one-liner"
+url: "https://github.com/jjustison/JuliaPhyloWebsite/blob/main/packagedata/PhyloNetworks.yaml"
+version: "3.4.12"
+date-released: "2026-12-12"
 registered: true
 uuid: "33ad39ac-ed31-50eb-9b15-43d0656eaa72"
 task:
   - phylogenies:
-    - read-phylogenies: "read and write trees and networks in (extended) newick and nexus format."
+    - read-phylogenies: "We change this description."
     - manipulate-phylogenies: "reroot, prune leaves, remove hybrid edges, apply network rearrangements, extract displayed trees or networks."
     - compare-phylogenies: "compare phylogenetic trees and networks with dissimilarity measures."
     - summarize-phylogenies: "summarize samples of phylogenetic networks; calculate network features."
   - data-for-phylogenetics:
+    - read-alignments: "This is a new subtask, I think"
     - summary-statistics: "calculate data expectations from phylogenetic models."
   - phylogeny-building:
     - infer-phylogenies: "build the Neighbor-Joining tree"
-date-curated: "2026-11-23"
-
-abstract: >
-  PhyloNetworks provides utilities for analyzing and evaluating
-  phylogenies such as to parse/read/write, visualize, traverse them,
-  manipulate them (pruning leaves, re-rooting, moves to modify them),
-  construct them (neighbor-joining), compare them (dissimiliarity measures),
-  summarize a sample (features shared by networks, quartet CFs from trees),
-  or calculate features from a network (level, tree-child and other properties,
-  clusters, least-stable ancestors, displayed trees/subnetworks/quartets,
-  expected distances/f-stat, and more).
+date-curated: "0000-00-00"
+abstract: "We change the abstract"
 graphtype:
-  - tree
-  - network
-  - admixture graph
-  - semidirected
-  - rooted
+  - "tree"
+  - "network"
+  - "admixture graph"
+  - "semidirected"
+  - "rooted"
+  - "ARG"
