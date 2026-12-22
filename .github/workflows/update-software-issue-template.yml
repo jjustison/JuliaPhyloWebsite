@@ -1,0 +1,107 @@
+name: Update software issue template
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packagedata/*.yaml'
+      - '_websiteadmin/config/taskview.fields.yaml'
+      - '_websiteadmin/config/graphtype_keywords.csv'
+      - '_websiteadmin/user-github-forms/generate_issue_template.jl'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Regenerate and report changes without creating a PR'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-software-issue-template
+  cancel-in-progress: true
+
+jobs:
+  regenerate-template:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Julia
+        uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.13.4'
+
+      - name: Cache Julia packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.julia
+          key: julia-${{ runner.os }}-${{ hashFiles('_websiteadmin/user-github-forms/Manifest.toml') }}
+          restore-keys: |
+            julia-${{ runner.os }}-
+
+      - name: Install user-github-forms dependencies
+        run: |
+          cd _websiteadmin/user-github-forms
+          julia --project -e 'using Pkg; Pkg.instantiate()'
+
+      - name: Regenerate issue template
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          julia --project=_websiteadmin/user-github-forms _websiteadmin/user-github-forms/generate_issue_template.jl
+
+      - name: Validate generated template
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          julia --project=_websiteadmin/user-github-forms -e 'using YAML; YAML.load_file(".github/ISSUE_TEMPLATE/software.yml")'
+
+      - name: Check for template changes
+        id: changes
+        run: |
+          unexpected="$(git status --porcelain --untracked-files=no -- . ':!.github/ISSUE_TEMPLATE/software.yml')"
+          if [ -n "$unexpected" ]; then
+            echo "Unexpected changes outside the generated template:"
+            printf '%s\n' "$unexpected"
+            exit 1
+          fi
+          if [ -n "$(git status --porcelain -- .github/ISSUE_TEMPLATE/software.yml)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Show template diff
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          {
+            echo '### Generated template changes'
+            echo '```diff'
+            git diff -- .github/ISSUE_TEMPLATE/software.yml
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create or update pull request
+        if: steps.changes.outputs.changed == 'true' && (github.event_name != 'workflow_dispatch' || inputs.dry_run == false)
+        uses: peter-evans/create-pull-request@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: Update software issue template
+          title: Update software issue template
+          body: |
+            Regenerated `.github/ISSUE_TEMPLATE/software.yml` after changes to packagedata or task-view vocabulary on main.
+
+            Triggering commit: ${{ github.sha }}
+
+            Direct edits to this template should be made in `_websiteadmin/config/taskview.fields.yaml`,
+            `_websiteadmin/config/graphtype_keywords.csv`, `packagedata/*.yaml`, or
+            `_websiteadmin/user-github-forms/generate_issue_template.jl`.
+          branch: software-issue-template/auto-update
+          base: main
+          delete-branch: false
+          add-paths: .github/ISSUE_TEMPLATE/software.yml

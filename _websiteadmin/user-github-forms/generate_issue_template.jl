@@ -325,7 +325,7 @@ function generate_issue_template()
         error("Template file not found at $OUTPUT_PATH. Cannot partially regenerate without existing template.")
     end
 
-    content = read(OUTPUT_PATH, String)
+    content = replace(read(OUTPUT_PATH, String), "\r\n" => "\n", "\r" => "\n")
     marker = "body:\n"
     idx = findfirst(marker, content)
     if idx === nothing

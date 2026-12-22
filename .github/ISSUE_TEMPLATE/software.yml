@@ -15,7 +15,7 @@ body:
       label: "Citation File (CFF) Source"
       description: "Select an existing software record to edit its fields, or supply a new one."
       options:
-        - "Supplying a new CFF (new software)"
+        - "Supplying a new software record"
         - "AbstractTrees.jl"
         - "AncestralSequenceReconstruction.jl"
         - "ArDCA.jl"
