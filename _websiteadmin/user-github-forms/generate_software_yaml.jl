@@ -413,7 +413,21 @@ authors = parse_authors(effective("authors"))
 additional_tasks = get_field("additional-tasks")
 
 # Graph types: validated checkbox keywords plus open-ended entries, deduplicated.
+# CFF graphtype values form the baseline so unchecked boxes on an edit don't
+# wipe out graphtypes inherited from the existing record.
 known_graph_types = Set(graphtype_keywords)
+cff_graph_types = String[]
+if !isempty(cff) && haskey(cff, "graphtype")
+    cff_gts = cff["graphtype"]
+    if isa(cff_gts, AbstractVector)
+        for gt in cff_gts
+            gt_str = strip(string(gt))
+            if !isempty(gt_str) && gt_str in known_graph_types
+                push!(cff_graph_types, gt_str)
+            end
+        end
+    end
+end
 checkbox_graph_types = String[]
 for gt in split(get_field("graph-types"), r"[\n,]+")
     gt = strip(gt)
@@ -425,7 +439,7 @@ for gt in split(get_field("graph-types-open"), ",")
     gt = strip(gt)
     !isempty(gt) && push!(open_graph_types, gt)
 end
-all_graph_types = unique(vcat(checkbox_graph_types, open_graph_types))
+all_graph_types = unique(vcat(cff_graph_types, checkbox_graph_types, open_graph_types))
 
 task_blocks = build_task_blocks(fields, get_task_field)
 
