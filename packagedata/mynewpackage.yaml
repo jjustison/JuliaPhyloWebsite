@@ -1,0 +1,27 @@
+title: "mynewpackage.jl"
+type: "package"
+message: "This is a new package. we leave the required software version missing"
+url: "https://github.com/jjustison/JuliaPhyloWebsite/issues"
+version: ""
+date-released: "2026-12-12"
+registered: true
+uuid: ""
+task:
+  - phylogenies:
+    - read-phylogenies: "we do this"
+    - summarize-phylogenies: "We do this too"
+  - phylogenetic-comparative-methods:
+    - trait-evolution: "We do this as well"
+date-curated: "0000-00-00"
+date-updated: "2025-12-12"
+source-url: "https://github.com/jjustison/JuliaPhyloWebsite/issues"
+abstract: "This is an abstract"
+graphtype:
+  - "split-network"
+  - "ancestral-recombination-graph"
+  - "unrooted"
+  - "semidirected"
+  - "cohphylegeny"
+authors:
+  - name: "John"
+  - name: "Justison"
