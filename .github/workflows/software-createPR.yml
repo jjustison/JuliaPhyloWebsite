@@ -42,10 +42,10 @@ jobs:
 
       - name: Fetch issue body
         id: issue-body
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body || '' }}
         run: |
-          cat > issue_body.txt << 'ISSUE_BODY_EOF'
-${{ github.event.issue.body }}
-ISSUE_BODY_EOF
+          printf '%s' "$ISSUE_BODY" > issue_body.txt
           echo "ISSUE_BODY_FILE=issue_body.txt" >> $GITHUB_ENV
           echo "CFF_DIR=packagedata" >> $GITHUB_ENV
 
