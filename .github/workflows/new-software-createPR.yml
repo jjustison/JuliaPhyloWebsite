@@ -45,6 +45,7 @@ jobs:
         run: |
           echo '${{ github.event.issue.body }}' > issue_body.txt
           echo "ISSUE_BODY_FILE=issue_body.txt" >> $GITHUB_ENV
+          echo "CFF_DIR=packagedata" >> $GITHUB_ENV
 
       - name: Generate software YAML
         run: |
@@ -71,7 +72,10 @@ jobs:
             **Additional graph types requested:**
             ${{ env.GRAPH_TYPES_OPEN != '' && env.GRAPH_TYPES_OPEN || 'None provided' }}
             **Note:** These graphtype are listed in the yaml but not in the `taskview.fields.yaml`
-            
+
+            **Missing required fields:**
+            ${{ env.MISSING_REQUIRED != '' && env.MISSING_REQUIRED || 'None' }}
+
             Closes #${{ github.event.issue.number }}
             
             ---

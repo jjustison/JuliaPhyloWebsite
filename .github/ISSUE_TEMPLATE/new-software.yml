@@ -9,14 +9,150 @@ body:
         ## Software Information
         Please provide details about the software you'd like to add to the Julia Phylogenetics task view.
 
+  - type: dropdown
+    id: cff-source
+    attributes:
+      label: "Citation File (CFF) Source"
+      description: "Select an existing software record to edit its fields, or supply a new one."
+      options:
+        - label: "Supplying a new CFF (new software)"
+        - label: "AbstractTrees"
+        - label: "AncestralSequenceReconstruction"
+        - label: "ArDCA"
+        - label: "AsciiTrees"
+        - label: "AssignTaxonomy"
+        - label: "BEASTDataPrep"
+        - label: "BEASTXMLConstructor"
+        - label: "BasicTreePlots"
+        - label: "BeastUtils"
+        - label: "BioAlignments"
+        - label: "BioSequenceMappings"
+        - label: "BioSequences"
+        - label: "BioStockholm"
+        - label: "BirthDeathPhylo"
+        - label: "BirthDeathShiftSim"
+        - label: "BirthDeathSimulation"
+        - label: "CAOS"
+        - label: "ClustalO_jll"
+        - label: "Coalescent"
+        - label: "CoalescentTrees"
+        - label: "CodonMolecularEvolution"
+        - label: "D3Trees"
+        - label: "DeadBird"
+        - label: "Dendrogram"
+        - label: "Diversity"
+        - label: "EpiPhylo"
+        - label: "EvoTraits"
+        - label: "EvolutionModels"
+        - label: "FAMSA_jll"
+        - label: "FASTX"
+        - label: "FastME_jll"
+        - label: "FastTree_jll"
+        - label: "FastaIO"
+        - label: "FourLeafMLE"
+        - label: "Genie"
+        - label: "GenomicDiversity"
+        - label: "Goalign_jll"
+        - label: "Gotree_jll"
+        - label: "InPhyNet"
+        - label: "KmerGMA"
+        - label: "LineagesIO"
+        - label: "LineagesMakie"
+        - label: "LocalAncestry"
+        - label: "MAFFT_jll"
+        - label: "MCPhylo"
+        - label: "MCPhyloTree"
+        - label: "MIToS"
+        - label: "MUSCLE_jll"
+        - label: "MetaPhylo"
+        - label: "MolecularEvolution"
+        - label: "MrBayes_jll"
+        - label: "NCBIDatasets_jll"
+        - label: "NCBITaxonomy"
+        - label: "NeighborJoining"
+        - label: "Newick"
+        - label: "NewickTree"
+        - label: "NewickTreeTools"
+        - label: "Nodiv"
+        - label: "OpenADMIXTURE"
+        - label: "Outbreaks"
+        - label: "PANDA"
+        - label: "PHYLIP_jll"
+        - label: "Pagel"
+        - label: "PaleobiologyDB"
+        - label: "PalmTree"
+        - label: "Patchwork"
+        - label: "Pathogen"
+        - label: "Pesto"
+        - label: "PhyBEARS"
+        - label: "PhyLiNC"
+        - label: "PhyML_jll"
+        - label: "PhyNEST"
+        - label: "Phylo"
+        - label: "PhyloBits"
+        - label: "PhyloClustering"
+        - label: "PhyloCoalSimulations"
+        - label: "PhyloDiamond"
+        - label: "PhyloDistances"
+        - label: "PhyloGaussianBeliefProp"
+        - label: "PhyloInference"
+        - label: "PhyloMakie"
+        - label: "PhyloModels"
+        - label: "PhyloNetworks"
+        - label: "PhyloPOMP"
+        - label: "PhyloPickMe"
+        - label: "PhyloPlots"
+        - label: "PhyloSummaries"
+        - label: "PhyloTools"
+        - label: "PhyloTraits"
+        - label: "PhyloTrees"
+        - label: "PhyloVI"
+        - label: "PhylogeneticDistance"
+        - label: "PhylogeneticFactorAnalysis"
+        - label: "PhylogeneticTrees"
+        - label: "Phylogenies"
+        - label: "PopGen"
+        - label: "PopGenCore"
+        - label: "PopGenSims"
+        - label: "PottsEvolver"
+        - label: "ProgressiveAligner"
+        - label: "QuartetNetworkGoodnessFit"
+        - label: "RAxML_jll"
+        - label: "SNaQ"
+        - label: "SeqEvol"
+        - label: "SeqGen_jll"
+        - label: "SeqSim"
+        - label: "SequenceMutationDistance"
+        - label: "SubstitutionModels"
+        - label: "SymbolicQuartetCF"
+        - label: "SymbolicQuartetNetworkCoal"
+        - label: "Tapestree"
+        - label: "Taxonomies"
+        - label: "Taxonomy"
+        - label: "TikzQTrees"
+        - label: "TimeTrees"
+        - label: "TractableTimeTreeDistributions"
+        - label: "TreeKnit"
+        - label: "TreeOfLife"
+        - label: "TreeProcesses"
+        - label: "TreeRecipe"
+        - label: "TreeSim"
+        - label: "TreeTools"
+        - label: "Whale"
+        - label: "figtree_jll"
+        - label: "glOpqua"
+        - label: "kalign_jll"
+        - label: "norMD_jll"
+    validations:
+      required: false
   - type: input
     id: software-title
     attributes:
-      label: "Software Title"
-      description: "Full software name. Use .jl suffix for packages (e.g., MyPackage.jl) or _jll suffix for JLL wrappers (e.g., MyPackage_jll)."
+      label: "Software Title (if not seen above)"
+      description: "Full software name. Use .jl suffix for packages (e.g., MyPackage.jl) or _jll suffix for JLL wrappers (e.g., MyPackage_jll). Leave blank if you selected software from above"
       placeholder: "MyPackage.jl"
     validations:
-      required: true
+      required: false
 
   - type: input
     id: one-line-message
@@ -45,7 +181,7 @@ body:
       description: "Canonical software URL (GitHub repo, website, etc.)"
       placeholder: "https://github.com/user/MyPackage.jl"
     validations:
-      required: true
+      required: false
 
   - type: input
     id: version
@@ -54,7 +190,7 @@ body:
       description: "Recorded software version"
       placeholder: "1.2.0"
     validations:
-      required: true
+      required: false
 
   - type: input
     id: release-date
@@ -63,7 +199,7 @@ body:
       description: "Date the software was released (yyyy-mm-dd). Use 0000-00-00 if not officially released."
       placeholder: "2024-01-15"
     validations:
-      required: true
+      required: false
 
   - type: dropdown
     id: registered

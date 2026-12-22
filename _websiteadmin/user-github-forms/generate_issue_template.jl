@@ -39,6 +39,56 @@ function load_graphtype_keywords(path::String)
     return keywords, descriptions
 end
 
+# ---------------------------------------------------------------------------
+# CFF source dropdown
+# ---------------------------------------------------------------------------
+
+const CFF_DIR_DEFAULT = "packagedata"
+
+function cff_dir()
+    return get(ENV, "CFF_DIR", CFF_DIR_DEFAULT)
+end
+
+# Dropdown offered to the submitter: "Supplying a new CFF (new software)" first,
+# then one option per existing software record (.yaml) in CFF_DIR.
+function build_cff_source_element(dir::String)
+    stems = String[]
+    if isdir(dir)
+        for f in readdir(dir)
+            if endswith(lowercase(f), ".yaml")
+                push!(stems, replace(f, r"\.yaml$"i => ""))
+            end
+        end
+    end
+    sort!(stems)
+    options = ["Supplying a new CFF (new software)"; stems]
+    return Dict(
+        "type" => "dropdown",
+        "id" => "cff-source",
+        "attributes" => Dict(
+            "label" => "Citation File (CFF) Source",
+            "description" => "Select an existing software record to edit its fields, or supply a new one.",
+            "options" => [Dict("label" => escape_yaml_string(o)) for o in options]
+        ),
+        "validations" => Dict("required" => false)
+    )
+end
+
+# CFF-backed form fields whose client-side `required` is relaxed so a partial
+# edit can submit blank values (the script fills them from the CFF).
+const CFF_RELAX_IDS = ["software-title", "url", "version", "release-date"]
+
+function relax_required!(elems::Vector{String})
+    for i in eachindex(elems)
+        for fid in CFF_RELAX_IDS
+            if occursin("id: $(fid)", elems[i])
+                elems[i] = replace(elems[i], "required: true" => "required: false")
+            end
+        end
+    end
+    return elems
+end
+
 function collect_leaf_tasks(fields::Vector{VocabField})
     leaves = VocabField[]
     for f in fields
@@ -283,6 +333,21 @@ function generate_issue_template()
     header = content[1:idx.stop]
     body_str = content[idx.stop+1:end]
     elems = split_body_elements(body_str)
+
+    # Remove any existing CFF source dropdown so regeneration doesn't duplicate it,
+    # then insert the fresh one right before the Software Title field.
+    # Relax client-side `required` on CFF-backed fields so partial edits can
+    # submit blank values (filled from the CFF by generate_software_yaml.jl).
+    filter!(e -> !occursin("id: cff-source", e), elems)
+    cff_elem = serialize_elem(build_cff_source_element(cff_dir()))
+    insert_idx = findfirst(e -> occursin("id: software-title", e), elems)
+    if insert_idx !== nothing
+        insert!(elems, insert_idx, cff_elem)
+    else
+        push!(elems, cff_elem)
+    end
+    relax_required!(elems)
+
     new_elems = regenerate_body(elems, task_block_elems, graph_cb_elem)
     new_body = join(new_elems, "\n")
     mkpath(dirname(OUTPUT_PATH))
