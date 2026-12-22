@@ -1,15 +1,23 @@
+# --- Required fields ---
+# present: Software Title, One-line Message, Software Type, URL where the software is located, Version, Release Date
+# -----------------------
 title: "PhyloCoalSimulations.jl"
 type: "package"
-message: "Simulates phylogenies under the network multispecies coalescent with possible inheritance correlation."
-url: "https://github.com/JuliaPhylo/PhyloCoalSimulations.jl"
-version: "1.1.0"
+message: "We edit the one-liner"
+url: "https://github.com/jjustison/JuliaPhyloWebsite/issues"
+version: "3.4.5"
 date-released: "2025-10-10"
 registered: true
 uuid: "53f7b83a-06b5-4910-9a21-1896bf762ade"
 task:
+  - phylogenies:
+    - read-phylogenies: "This is a new subtask"
   - phylogeny-building:
-    - simulate-phylogenies: "simulates phylogenies under the network multispecies coalescent with possible inheritance correlation."
+    - simulate-phylogenies: "We edit this existing subtask. We leave genetree speciestree unchanged"
   - phylogenetics-in-specific-fields:
     - genetree-speciestree: "simulates phylogenies under the network multispecies coalescent with possible inheritance correlation."
 date-curated: "0000-00-00"
-date-updated: "2026-06-22"
+date-updated: "2026-12-12"
+abstract: "We give an abstract"
+graphtype:
+  - "rooted"
