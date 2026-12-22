@@ -43,7 +43,9 @@ jobs:
       - name: Fetch issue body
         id: issue-body
         run: |
-          echo '${{ github.event.issue.body }}' > issue_body.txt
+          cat > issue_body.txt << 'ISSUE_BODY_EOF'
+${{ github.event.issue.body }}
+ISSUE_BODY_EOF
           echo "ISSUE_BODY_FILE=issue_body.txt" >> $GITHUB_ENV
           echo "CFF_DIR=packagedata" >> $GITHUB_ENV
 
@@ -92,7 +94,7 @@ jobs:
             
             ---
             *This PR was automatically generated from a software submission issue.*
-          branch: new-software-submission/${{ env.SOFTWARE_SLUG }}
+          branch: software-submission/${{ env.SOFTWARE_SLUG }}
           base: main
           delete-branch: true
           add-paths: |
