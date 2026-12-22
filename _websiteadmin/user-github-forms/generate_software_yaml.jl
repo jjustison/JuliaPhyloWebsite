@@ -110,6 +110,35 @@ function load_cff(path::String)
     return cff
 end
 
+# Search the CFF's nested `task:` block for a leaf task field id and return its
+# description string. CFF task structure:
+#   task:
+#     - parent_category:
+#         - child_field_id: "description"
+function cff_task_value(cff::Dict{String, Any}, field_id::String)
+    v = get(cff, "task", nothing)
+    v === nothing && return ""
+    if !isa(v, AbstractVector)
+        return ""
+    end
+    for parent_entry in v
+        isa(parent_entry, AbstractDict) || continue
+        for (parent_key, children) in parent_entry
+            isa(children, AbstractVector) || continue
+            for child_entry in children
+                isa(child_entry, AbstractDict) || continue
+                for (child_id, desc) in child_entry
+                    if String(child_id) == field_id
+                        d = desc === nothing ? "" : String(desc)
+                        return strip(d)
+                    end
+                end
+            end
+        end
+    end
+    return ""
+end
+
 function cff_value(cff::Dict{String, Any}, key::String)
     v = get(cff, key, nothing)
     v === nothing && return ""
@@ -329,6 +358,16 @@ function effective(id::String)
     return ""
 end
 
+# Task field getter: form value wins; otherwise fall back to the selected
+# record's nested `task:` block description.
+get_task_field(id::String) = begin
+    v = get_field(id)
+    if !isempty(v)
+        return v
+    end
+    return cff_task_value(cff, id)
+end
+
 # Required fields (effective values; form may be blank when CFF supplies them).
 title = effective("software-title")
 message = effective("one-line-message")
@@ -383,7 +422,7 @@ for gt in split(get_field("graph-types-open"), ",")
 end
 all_graph_types = unique(vcat(checkbox_graph_types, open_graph_types))
 
-task_blocks = build_task_blocks(fields, get_field)
+task_blocks = build_task_blocks(fields, get_task_field)
 
 # Required fields status header (comments, harmless to YAML consumers).
 header_lines = String[]
