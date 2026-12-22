@@ -393,10 +393,6 @@ required_fields = [
     ("version", "Version", version),
     ("release-date", "Release Date", date_released),
 ]
-if is_registered && (isempty(uuid_val) || uuid_val == "notregistered" ||
-        !occursin(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", uuid_val))
-    push!(required_fields, ("uuid", "UUID", uuid_val))
-end
 missing_required = String[]
 present_labels = String[]
 missing_labels = String[]
@@ -408,6 +404,12 @@ for (fid, label, val) in required_fields
     else
         push!(present_labels, label)
     end
+end
+
+if is_registered && (isempty(uuid_val) || uuid_val == "notregistered" ||
+        !occursin(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", uuid_val))
+    push!(missing_required, "uuid")
+    push!(missing_labels, "UUID")
 end
 
 abstract_text = effective("abstract")
