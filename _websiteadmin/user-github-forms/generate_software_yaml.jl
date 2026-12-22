@@ -304,8 +304,17 @@ get_field(id::String) = clean_field(get(responses, id, ""))
 cff_dir = get(ENV, "CFF_DIR", "packagedata")
 cff_source = clean_field(get(responses, "cff-source", ""))
 cff = Dict{String, Any}()
-if !isempty(cff_source) && cff_source != "new"
-    cff = load_cff(joinpath(cff_dir, cff_source * ".yaml"))
+if !isempty(cff_source) && cff_source != "Supplying a new CFF (new software)"
+    stem = cff_source
+    if endswith(lowercase(stem), ".jl")
+        stem = stem[1:end-3]
+    end
+    cff_path = joinpath(cff_dir, stem * ".yaml")
+    if isfile(cff_path)
+        cff = load_cff(cff_path)
+    else
+        @warn "Selected software record not found: $cff_source"
+    end
 end
 
 function effective(id::String)
@@ -412,8 +421,12 @@ add_name_list!(out_lines, "authors", authors)
 
 out_dir = get(ENV, "OUTPUT_DIR", "packagedata")
 mkpath(out_dir)
-file_title = isempty(title) ? (isempty(cff_source) || cff_source == "new" ? "software-entry" : cff_source) : title
-full_path = joinpath(out_dir, output_filename(file_title))
+file_title = isempty(title) ? (isempty(cff_source) || cff_source == "Supplying a new CFF (new software)" ? "software-entry" : cff_source) : title
+    # Strip .jl suffix for filename stem
+    if endswith(lowercase(file_title), ".jl")
+        file_title = file_title[1:end-3]
+    end
+    full_path = joinpath(out_dir, output_filename(file_title))
 write(full_path, join(out_lines, "\n") * "\n")
 
 normalized_rel_path = replace(normpath(full_path), "\\" => "/")

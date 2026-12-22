@@ -50,7 +50,8 @@ function cff_dir()
 end
 
 # Dropdown offered to the submitter: "Supplying a new CFF (new software)" first,
-# then one option per existing software record (.yaml) in CFF_DIR.
+# then one option per existing software record (.yaml) in CFF_DIR. Option labels
+# and values are the package name stem (filename minus .yaml).
 function build_cff_source_element(dir::String)
     stems = String[]
     if isdir(dir)
@@ -61,14 +62,14 @@ function build_cff_source_element(dir::String)
         end
     end
     sort!(stems)
-    options = ["Supplying a new CFF (new software)"; stems]
+    options = ["Supplying a new CFF (new software)"; [s * ".jl" for s in stems]]
     return Dict(
         "type" => "dropdown",
         "id" => "cff-source",
         "attributes" => Dict(
             "label" => "Citation File (CFF) Source",
             "description" => "Select an existing software record to edit its fields, or supply a new one.",
-            "options" => [Dict("label" => escape_yaml_string(o)) for o in options]
+            "options" => options
         ),
         "validations" => Dict("required" => false)
     )
