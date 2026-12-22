@@ -1,13 +1,13 @@
-name: "New software submission"
-description: "Submit a new Julia package or JLL for the Phylogenetics task view"
+name: "Software submission"
+description: "Submit a Julia package or JLL for the Phylogenetics task view"
 title: "[Software] "
-labels: ["new-software-submission"]
+labels: ["software-submission"]
 body:
   - type: markdown
     attributes:
       value: |
         ## Software Information
-        Please provide details about the software you'd like to add to the Julia Phylogenetics task view.
+        Please provide details about the software you'd like to add or edit in the Julia Phylogenetics task view.
 
   - type: dropdown
     id: cff-source

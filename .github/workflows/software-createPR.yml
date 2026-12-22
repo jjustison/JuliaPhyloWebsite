@@ -1,4 +1,4 @@
-name: new software submission
+name: software submission
 
 on:
   issues:
@@ -12,7 +12,7 @@ permissions:
 jobs:
   generate-and-pr:
 
-    if: github.event.label.name == 'new-software-submission' || (github.event.action == 'edited' && contains(github.event.issue.labels.*.name, 'new-software-submission'))
+    if: github.event.label.name == 'software-submission' || (github.event.action == 'edited' && contains(github.event.issue.labels.*.name, 'software-submission'))
 
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -42,8 +42,10 @@ jobs:
 
       - name: Fetch issue body
         id: issue-body
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body || '' }}
         run: |
-          echo '${{ github.event.issue.body }}' > issue_body.txt
+          printf '%s' "$ISSUE_BODY" > issue_body.txt
           echo "ISSUE_BODY_FILE=issue_body.txt" >> $GITHUB_ENV
           echo "CFF_DIR=packagedata" >> $GITHUB_ENV
 
@@ -52,15 +54,27 @@ jobs:
           cd ${{ github.workspace }}
           julia --project=_websiteadmin/user-github-forms _websiteadmin/user-github-forms/generate_software_yaml.jl
 
+      - name: Set PR metadata
+        run: |
+          if [ "${{ env.SOURCE_TYPE }}" = "edit" ]; then
+            echo "COMMIT_MESSAGE=Update software: ${{ env.SOFTWARE_TITLE }}" >> $GITHUB_ENV
+            echo "PR_TITLE=Update software: ${{ env.SOFTWARE_TITLE }}" >> $GITHUB_ENV
+            echo "PR_BODY_PREFIX=This PR updates an existing software entry generated from [issue #${{ github.event.issue.number }}](${{ github.event.issue.html_url }})." >> $GITHUB_ENV
+          else
+            echo "COMMIT_MESSAGE=Add new software: ${{ env.SOFTWARE_TITLE }}" >> $GITHUB_ENV
+            echo "PR_TITLE=Add new software: ${{ env.SOFTWARE_TITLE }}" >> $GITHUB_ENV
+            echo "PR_BODY_PREFIX=This PR adds a new software entry generated from [issue #${{ github.event.issue.number }}](${{ github.event.issue.html_url }})." >> $GITHUB_ENV
+          fi
+
       - name: Create Pull Request
         id: create-pr
         uses: peter-evans/create-pull-request@v5
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: "Add new software: ${{ env.SOFTWARE_TITLE }}"
-          title: "Add new software: ${{ env.SOFTWARE_TITLE }}"
+          commit-message: ${{ env.COMMIT_MESSAGE }}
+          title: ${{ env.PR_TITLE }}
           body: |
-            This PR adds a new software entry generated from [issue #${{ github.event.issue.number }}](${{ github.event.issue.html_url }}).
+            ${{ env.PR_BODY_PREFIX }}
             
             **Generated file:** `${{ env.TARGET_FILE }}`
             
@@ -74,13 +88,13 @@ jobs:
             **Note:** These graphtype are listed in the yaml but not in the `taskview.fields.yaml`
 
             **Missing required fields:**
-            ${{ env.MISSING_REQUIRED != '' && env.MISSING_REQUIRED || 'None' }}
+            ${{ env.MISSING_REQUIRED_LABELS != '' && env.MISSING_REQUIRED_LABELS || 'None' }}
 
             Closes #${{ github.event.issue.number }}
             
             ---
             *This PR was automatically generated from a software submission issue.*
-          branch: new-software-submission/${{ env.SOFTWARE_SLUG }}
+          branch: software-submission/${{ env.SOFTWARE_SLUG }}
           base: main
           delete-branch: true
           add-paths: |
@@ -97,6 +111,6 @@ jobs:
                 issue_number: ${{ github.event.issue.number }},
                 owner: '${{ github.repository_owner }}',
                 repo: '${{ github.event.repository.name }}',
-                body: `Thanks @${{ github.actor }}! An automated Pull Request has been generated for your software submission: ${prUrl}. Maintainers will review it shortly.`
+                body: `Thanks @${{ github.actor }}! An automated Pull Request has been generated for your software ${{ env.SOURCE_TYPE == 'edit' && 'update' || 'submission' }}: ${prUrl}. Maintainers will review it shortly.`
               });
             }

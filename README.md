@@ -6,7 +6,7 @@ This `readme` file contains notes for website maintainers.
 ## How to update the software issue templates
 
 The github issue templates in
-[new-software.yml](.github/ISSUE_TEMPLATE/new-software.yml) and
+[software.yml](.github/ISSUE_TEMPLATE/software.yml) and
 [update-software.yml](.github/ISSUE_TEMPLATE/update-software.yml)
 help software developers request that their package be listed or updated
 in the task view.
