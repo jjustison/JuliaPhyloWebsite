@@ -6,7 +6,7 @@ using DataFrames
 
 const VOCAB_PATH = "_websiteadmin/config/taskview.fields.yaml"
 const GRAPHTYPE_CSV_PATH = "_websiteadmin/config/graphtype_keywords.csv"
-const OUTPUT_PATH = ".github/ISSUE_TEMPLATE/new-software.yml"
+const OUTPUT_PATH = ".github/ISSUE_TEMPLATE/software.yml"
 
 struct VocabField
     field::String
@@ -49,7 +49,7 @@ function cff_dir()
     return get(ENV, "CFF_DIR", CFF_DIR_DEFAULT)
 end
 
-# Dropdown offered to the submitter: "Supplying a new CFF (new software)" first,
+# Dropdown offered to the submitter: "Supplying a new software record" first,
 # then one option per existing software record (.yaml) in CFF_DIR. Option labels
 # and values are the package name stem (filename minus .yaml).
 function build_cff_source_element(dir::String)
@@ -62,7 +62,7 @@ function build_cff_source_element(dir::String)
         end
     end
     sort!(stems)
-    options = ["Supplying a new CFF (new software)"; [s * ".jl" for s in stems]]
+    options = ["Supplying a new software record"; [s * ".jl" for s in stems]]
     return Dict(
         "type" => "dropdown",
         "id" => "cff-source",

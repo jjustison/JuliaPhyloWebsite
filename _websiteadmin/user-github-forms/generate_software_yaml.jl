@@ -321,7 +321,7 @@ end
 vocab_path = get(ENV, "VOCAB_PATH", "_websiteadmin/config/taskview.fields.yaml")
 graphtype_csv_path = get(ENV, "GRAPHTYPE_CSV_PATH", "_websiteadmin/config/graphtype_keywords.csv")
 issue_body_file = get(ENV, "ISSUE_BODY_FILE", "")
-template_path = ".github/ISSUE_TEMPLATE/new-software.yml"
+template_path = ".github/ISSUE_TEMPLATE/software.yml"
 
 fields = load_vocabulary(vocab_path)
 graphtype_keywords = load_graphtype_keywords(graphtype_csv_path)
@@ -338,7 +338,7 @@ get_field(id::String) = clean_field(get(responses, id, ""))
 cff_dir = get(ENV, "CFF_DIR", "packagedata")
 cff_source = clean_field(get(responses, "cff-source", ""))
 cff = Dict{String, Any}()
-if !isempty(cff_source) && cff_source != "Supplying a new CFF (new software)"
+    if !isempty(cff_source) && cff_source != "Supplying a new software record"
     stem = cff_source
     if endswith(lowercase(stem), ".jl")
         stem = stem[1:end-3]
@@ -468,7 +468,7 @@ add_name_list!(out_lines, "authors", authors)
 
 out_dir = get(ENV, "OUTPUT_DIR", "packagedata")
 mkpath(out_dir)
-file_title = isempty(title) ? (isempty(cff_source) || cff_source == "Supplying a new CFF (new software)" ? "software-entry" : cff_source) : title
+file_title = isempty(title) ? (isempty(cff_source) || cff_source == "Supplying a new software record" ? "software-entry" : cff_source) : title
     # Strip .jl suffix for filename stem
     if endswith(lowercase(file_title), ".jl")
         file_title = file_title[1:end-3]
@@ -483,5 +483,8 @@ write_github_env("TARGET_FILE", normalized_rel_path)
 write_github_env("ADDITIONAL_TASKS", additional_tasks)
 write_github_env("GRAPH_TYPES_OPEN", join(open_graph_types, ", "))
 write_github_env("MISSING_REQUIRED", join(missing_required, ", "))
+
+source_type = isempty(cff_source) || cff_source == "Supplying a new software record" ? "new" : "edit"
+write_github_env("SOURCE_TYPE", source_type)
 
 println("Generated $(normalized_rel_path)")
