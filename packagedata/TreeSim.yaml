@@ -1,15 +1,22 @@
 title: "TreeSim.jl"
 type: "package"
-message: "Represents, validates, traverses, and summarizes rooted trees for outbreak-modeling workflows."
-url: "https://github.com/michaeltmeehan/TreeSim.jl"
+message: "we update the one-liner"
+url: "https://github.com/jjustison/JuliaPhyloWebsite/issues"
 version: "0.1.0"
-date-released: "2026-04-15"
-registered: false
+date-released: "2026-12-12"
+registered: true
 uuid: "notregistered"
 task:
   - phylogenies:
-    - read-phylogenies: "represents, validates, traverses, and summarizes rooted trees for outbreak-modeling workflows."
+    - read-phylogenies: "we do this subtask"
+  - phylogenetic-comparative-methods:
+    - diversification: "we do this subtask too"
   - phylogenetics-in-specific-fields:
     - epidemiology: "provides a rooted-tree layer for outbreak-modeling workflows."
 date-curated: "0000-00-00"
 date-updated: "2026-04-16"
+abstract: "here is a new abstract"
+graphtype:
+  - "network"
+  - "ARG"
+  - "semidirected"
