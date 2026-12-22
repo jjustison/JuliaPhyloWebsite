@@ -86,7 +86,6 @@ end
 # Form field id -> CFF top-level key used to fill blank form fields.
 const CFF_FIELD_MAP = Dict{String, String}(
     "software-title" => "title",
-    "abstract"       => "message",
     "one-line-message" => "message",
     "authors"        => "authors",
     "url"            => "url",
