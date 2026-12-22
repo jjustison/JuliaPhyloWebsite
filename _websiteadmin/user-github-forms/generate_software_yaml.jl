@@ -91,6 +91,7 @@ const CFF_FIELD_MAP = Dict{String, String}(
     "url"            => "url",
     "version"        => "version",
     "release-date"   => "date-released",
+    "uuid"           => "uuid",
 )
 
 function load_cff(path::String)
@@ -423,17 +424,6 @@ end
 all_graph_types = unique(vcat(checkbox_graph_types, open_graph_types))
 
 task_blocks = build_task_blocks(fields, get_task_field)
-
-# Required fields status header (comments, harmless to YAML consumers).
-header_lines = String[]
-push!(header_lines, "# --- Required fields ---")
-if !isempty(present_labels)
-    push!(header_lines, "# present: $(join(present_labels, ", "))")
-end
-if !isempty(missing_labels)
-    push!(header_lines, "# missing: $(join(missing_labels, ", "))")
-end
-push!(header_lines, "# -----------------------")
 
 out_lines = vcat(header_lines, String[
     "title: $(escape_yaml_str(title))",
