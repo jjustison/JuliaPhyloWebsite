@@ -1,0 +1,26 @@
+title: "Anewpackage.jl"
+type: "package"
+message: "The package does this"
+url: ""
+version: "1.0.0"
+date-released: ""
+registered: true
+uuid: ""
+task:
+  - phylogenies:
+    - read-phylogenies: "we do this"
+    - summarize-phylogenies: "we don't do this"
+  - phylogenetics-in-specific-fields:
+    - community-and-microbial-ecology: "we do this too"
+date-curated: "0000-00-00"
+abstract: "Here is an abstract"
+graphtype:
+  - "ARG"
+  - "transmission-tree"
+  - "unrooted"
+  - "semidirected"
+  - "cophylogeny"
+  - "tables"
+authors:
+  - name: "Josh"
+  - name: "Justison"
