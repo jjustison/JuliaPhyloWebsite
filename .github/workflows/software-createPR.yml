@@ -88,7 +88,7 @@ jobs:
             **Note:** These graphtype are listed in the yaml but not in the `taskview.fields.yaml`
 
             **Missing required fields:**
-            ${{ env.MISSING_REQUIRED != '' && env.MISSING_REQUIRED || 'None' }}
+            ${{ env.MISSING_REQUIRED_LABELS != '' && env.MISSING_REQUIRED_LABELS || 'None' }}
 
             Closes #${{ github.event.issue.number }}
             

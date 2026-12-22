@@ -393,6 +393,10 @@ required_fields = [
     ("version", "Version", version),
     ("release-date", "Release Date", date_released),
 ]
+if is_registered && (isempty(uuid_val) || uuid_val == "notregistered" ||
+        !occursin(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", uuid_val))
+    push!(required_fields, ("uuid", "UUID", uuid_val))
+end
 missing_required = String[]
 present_labels = String[]
 missing_labels = String[]
@@ -483,6 +487,7 @@ write_github_env("TARGET_FILE", normalized_rel_path)
 write_github_env("ADDITIONAL_TASKS", additional_tasks)
 write_github_env("GRAPH_TYPES_OPEN", join(open_graph_types, ", "))
 write_github_env("MISSING_REQUIRED", join(missing_required, ", "))
+write_github_env("MISSING_REQUIRED_LABELS", join(missing_labels, ", "))
 
 source_type = isempty(cff_source) || cff_source == "Supplying a new software record" ? "new" : "edit"
 write_github_env("SOURCE_TYPE", source_type)
