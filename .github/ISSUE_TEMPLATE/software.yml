@@ -18,6 +18,7 @@ body:
         - "Supplying a new software record"
         - "AbstractTrees.jl"
         - "AncestralSequenceReconstruction.jl"
+        - "Anewpackage.jl"
         - "ArDCA.jl"
         - "AsciiTrees.jl"
         - "AssignTaxonomy.jl"
@@ -499,6 +500,7 @@ body:
         - label: "semidirected — Semidirected graph (partially directed, root unknown but partially constrained)"
         - label: "rooted — Rooted tree or network, with directed edges (away from the root)"
         - label: "multirooted — Graph with multiple roots"
+        - label: "cophylogeny — host symbiont trees"
   - type: markdown
     attributes:
       value: |
